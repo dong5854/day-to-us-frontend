@@ -16,13 +16,13 @@ export function SavingsRecordRow({ record, onClick, onDelete }: { record: Saving
   return <EditableRecordCard onEdit={onClick} onDelete={onDelete}>{content}</EditableRecordCard>
 }
 
-interface Props { savings: SavingsState; onSelect: (selection: SavingsSelection) => void; pension?: boolean; accountHeader?: ReactNode; children?: ReactNode }
-export function SavingsList({ savings, onSelect, pension = false, accountHeader, children }: Props) {
+interface Props { savings: SavingsState; onSelect: (selection: SavingsSelection) => void; pension?: boolean; accountHeader?: ReactNode; recordHeader?: ReactNode; children?: ReactNode }
+export function SavingsList({ savings, onSelect, pension = false, accountHeader, recordHeader, children }: Props) {
   const { data, loading, error } = savings
   return <div className={pension ? 'space-y-4' : 'space-y-5 pb-[calc(6rem+env(safe-area-inset-bottom))]'}>
     {children}
     {error && <div role="alert" className="text-red-600">{error} <button onClick={() => void savings.refetch()} className="underline">다시 시도</button></div>}
-    {loading && <p role="status">저축을 불러오는 중입니다</p>}
+    {loading && <p role="status">{pension ? '연금' : '저축'}을 불러오는 중입니다</p>}
     {data && <>
       {!pension && <section className="rounded-2xl border border-amber-100 bg-white p-4 shadow-sm" aria-label="월별 저축 요약">
         <div className="flex justify-between items-center gap-2"><span className="text-sm text-gray-600">기록 기준 저축액</span><strong className="text-xl text-amber-700 break-all">{formatCurrency(data.balance)}</strong></div>
@@ -31,7 +31,7 @@ export function SavingsList({ savings, onSelect, pension = false, accountHeader,
         <p className="text-xs text-gray-500 mt-2">납입 예정 {formatCurrency(data.records.filter(r => r.planned).reduce((sum, r) => sum + r.amount, 0))}</p>
       </section>}
       {accountHeader ?? (<div className="flex justify-between items-center"><h3 className="font-bold">{pension ? '연금 계좌' : '저축 항목'}</h3><button onClick={() => onSelect({ type: 'plan' })} className="flex items-center gap-1 p-2 text-indigo-600"><Plus size={18}/> {pension ? '연금 계좌 추가' : '저축 추가'}</button></div>)}
-      {!data.plans.length && <p className="text-center text-gray-500 py-8">{pension ? '연금저축·IRP·DC 계좌를 추가해 보세요.' : '적금이나 함께 모을 목표를 추가해 보세요.'}</p>}
+      {!data.plans.length && !(pension && accountHeader) && <p className="text-center text-gray-500 py-8">{pension ? '연금저축·IRP·DC 계좌를 추가해 보세요.' : '적금이나 함께 모을 목표를 추가해 보세요.'}</p>}
       {data.plans.map(plan => <section key={plan.id} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2">{pension ? <Landmark size={20} className="text-indigo-600"/> : <PiggyBank size={20} className="text-[#D97706]"/>}<h4 className="font-semibold flex-1 break-all">{plan.name}</h4>
           {!plan.archived && <button aria-label={`${plan.name} 설정`} className="p-3" onClick={() => onSelect({ type: 'plan', plan })}><Settings2 size={18}/></button>}
@@ -43,12 +43,14 @@ export function SavingsList({ savings, onSelect, pension = false, accountHeader,
         {plan.targetAmount && <div className="mt-2"><div className="text-xs text-gray-500 mb-1">목표 {formatCurrency(plan.targetAmount)} · {Math.round(plan.balance / plan.targetAmount * 100)}%</div><progress className="w-full h-2 accent-amber-600" value={Math.max(0, plan.balance)} max={plan.targetAmount} aria-label={`${plan.name} 목표 진행률`}/></div>}
         {!plan.archived && <button className={`mt-3 w-full min-h-11 rounded-lg font-medium ${pension ? 'bg-indigo-50 text-indigo-700' : 'bg-amber-50 text-amber-700'}`} onClick={() => onSelect({ type: 'record', plan })}>납입 / 인출 기록</button>}
       </section>)}
-      <h3 className="font-bold">이번 달 내역</h3>
+      {(!pension || data.plans.length > 0 || data.records.length > 0) && <>
+      {recordHeader ?? <h3 className="font-bold">이번 달 내역</h3>}
       {!data.records.length && <p className="text-sm text-gray-500">이번 달 납입·인출 내역이 없습니다.</p>}
       {data.records.map(record => <SavingsRecordRow key={record.id} record={record} onClick={() => {
         const plan = data.plans.find(p => p.id === record.planId)!
         onSelect(record.planned ? { type: 'plan', plan } : { type: 'record', plan, record })
       }}/>) }
+      </>}
     </>}
   </div>
 }

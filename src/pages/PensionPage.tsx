@@ -1,3 +1,4 @@
+import { formatCurrency } from '@/shared/utils/format'
 import { PensionConnections } from '@/features/savings/components/PensionConnections'
 import { CalendarCategoryTabs, type CalendarFilter } from './calendar/CalendarCategoryTabs'
 import { useState } from 'react'
@@ -25,14 +26,12 @@ interface Props {
   activeView?: CalendarView
   onViewChange?: (view: CalendarView) => void
 }
-export function PensionPage({ spaceId, onOpenCategory, currentDate, onDateChange, activeView, onViewChange }: Props) {
+export function PensionPage({ spaceId, onOpenCategory, currentDate, onDateChange }: Props) {
   const navigate = useNavigate()
   const [localDate, setLocalDate] = useState(() => new Date())
   const date = currentDate ?? localDate
   const setDate = (value: Date) => { setLocalDate(value); onDateChange?.(value) }
-  const [localView, setLocalView] = useState<CalendarView>('calendar')
-  const view = activeView ?? localView
-  const setView = (value: CalendarView) => { setLocalView(value); onViewChange?.(value) }
+  const [view, setView] = useState<CalendarView>('list')
   const [selectedDay, setSelectedDay] = useState('')
   const [owner, setOwner] = useState('')
   const [selection, setSelection] = useState<SavingsSelection | null>(null)
@@ -47,10 +46,12 @@ export function PensionPage({ spaceId, onOpenCategory, currentDate, onDateChange
     unconfirmed: accounts.reduce((sum, a) => sum + a.unconfirmedCount, 0),
     review: accounts.some(a => a.hasWithdrawals),
   }
-  const ownerControl = savings.members.length > 0 && <div className="flex items-center justify-end min-w-0"><label htmlFor="pension-owner" className="sr-only">절세 현황</label><Select id="pension-owner" size="sm" className="w-40 max-w-full" value={selectedOwner} onChange={setOwner} options={savings.members.map(m => ({ value: m.email, label: m.name }))}/></div>
+  const ownerControl = savings.members.length > 0 && <div className="flex items-center justify-end min-w-0"><label htmlFor="pension-owner" className="sr-only">절세 현황</label><Select id="pension-owner" size="sm" className="w-40 max-w-full" value={selectedOwner} onChange={setOwner} options={savings.members.map(m => ({ value: m.email, label: savings.members.some(other => other.email !== m.email && other.name.split(' (')[0] === m.name.split(' (')[0]) ? m.name : m.name.split(' (')[0] }))}/></div>
   const changeMonth = (offset: number) => setDate(new Date(year, date.getMonth() + offset, 1))
   const swipeHandlers = useSwipe({ onSwipeLeft: () => changeMonth(1), onSwipeRight: () => changeMonth(-1) })
-  return <div className="flex flex-col min-h-full">
+  const monthHeader = <CalendarMonthHeader year={year} month={date.getMonth()} view={view} onViewChange={setView}
+      onPrevMonth={() => changeMonth(-1)} onNextMonth={() => changeMonth(1)} onToday={() => setDate(new Date())} />
+  return <div className="flex flex-col min-h-full pb-[calc(2rem+env(safe-area-inset-bottom))]">
     <div className="mb-4 space-y-3">
 
     <CalendarCategoryTabs selected="pension" onSelect={category => {
@@ -59,20 +60,26 @@ export function PensionPage({ spaceId, onOpenCategory, currentDate, onDateChange
       else navigate('/')
     }}/>
     </div>
-    <CalendarMonthHeader year={year} month={date.getMonth()} view={view} onViewChange={setView}
-      onPrevMonth={() => changeMonth(-1)} onNextMonth={() => changeMonth(1)} onToday={() => setDate(new Date())} />
+    {view === 'calendar' && monthHeader}
     {view === 'calendar' ? <div {...swipeHandlers} className="flex-1 flex flex-col touch-pan-y">
       {savings.error && <p role="alert" className="text-sm text-red-600">{savings.error} <button onClick={() => void savings.refetch()} className="underline">다시 시도</button></p>}
       <CalendarGridView currentDate={date} year={year} month={date.getMonth()}
         daysInMonth={new Date(year, date.getMonth() + 1, 0).getDate()} startingDayOfWeek={new Date(year, date.getMonth(), 1).getDay()}
         filterType="savings" savingsLabel="연금" savingsRecords={savings.data?.records ?? []} entries={[]} schedules={[]} eventBars={[]}
         onDateClick={(y, m, d) => setSelectedDay(buildDateStr(y, m, d))} onEditEntry={() => {}} onEditSchedule={() => {}}/>
-    </div> : <SavingsList pension accountHeader={<PensionConnections key={spaceId} spaceId={spaceId} savings={savings} onAddAccount={() => setSelection({ type: 'plan' })}/>} savings={savings} onSelect={setSelection}>
+    </div> : <SavingsList pension recordHeader={monthHeader} accountHeader={<PensionConnections key={spaceId} spaceId={spaceId} savings={savings} onAddAccount={() => setSelection({ type: 'plan' })}/>} savings={savings} onSelect={setSelection}>
 
+    {savings.data && savings.data.plans.length > 0 && <>
+    <section className="rounded-2xl bg-white p-5">
+      <h2 className="text-sm text-gray-600">우리 연금 합계</h2>
+      <strong className="mt-1 block text-3xl tracking-tight">{formatCurrency(savings.data.balance)}</strong>
+      <p className="mt-2 text-xs text-gray-500">{savings.data.balanceDate}까지 등록한 기록 기준 · 실제 평가액과 다를 수 있어요</p>
+    </section>
     {(annual.loading || annual.refreshing) && <p role="status" className="text-sm">연간 납입 내역을 확인하고 있어요.</p>}
     {annual.error && <p role="alert" className="text-red-700">{annual.error} <button className="underline" onClick={() => void savings.refetch()}>다시 시도</button></p>}
     {!annual.loading && !annual.error && year === PENSION_YEAR && <PensionTaxCard ownerControl={ownerControl} key={`${spaceId}:${selectedOwner}:${year}`} annual={accounts.length ? totals : undefined}/>}
     {year !== PENSION_YEAR && <p className="text-sm text-gray-600">{year}년 납입 기록입니다. 절세 계산은 세법을 확인한 {PENSION_YEAR}년에 제공됩니다.</p>}
+    </>}
     </SavingsList>}
     <Modal label={selectedDay + " 연금 내역"} isOpen={!!selectedDay} onClose={() => setSelectedDay('')}>
       <div className="p-5 space-y-3">

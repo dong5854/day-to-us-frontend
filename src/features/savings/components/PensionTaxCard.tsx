@@ -28,7 +28,7 @@ export function PensionTaxCard({ annual, ownerControl }: Props) {
   const urgent = summary && !complete && !onTrack && deadline.urgent
   const StatusIcon = complete ? CircleCheck : CircleAlert
   const inputClass = 'mt-1 w-full min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900'
-  return <section className="rounded-xl border border-gray-100 bg-white px-3 py-2 space-y-1" aria-label="2026년 연금 절세">
+  return <section className="rounded-2xl bg-white p-5 space-y-4" aria-label="2026년 연금 절세">
     <div className="flex min-h-11 items-center justify-between gap-3">
       <div className="min-w-0">
         <h3 className="text-sm font-semibold text-gray-900">{PENSION_YEAR}년 절세</h3>
