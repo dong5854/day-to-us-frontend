@@ -1,3 +1,4 @@
+import { LoadingSpinner } from '@/shared/components/LoadingSpinner'
 import { Calendar } from 'lucide-react'
 import type { BudgetEntryResponse } from '@/features/budget/types/budget.types'
 import type { ScheduleResponse } from '@/features/schedule/types/schedule.types'
@@ -77,7 +78,7 @@ export function CalendarDateDetails({
         {showSavings && dateSavings.map(record => <SavingsRecordRow key={record.id} record={record}
           onClick={() => onEditSavings(record)}
           onDelete={record.planned ? undefined : () => onDeleteSavings(record)}/>)}
-        {showSavings && savingsLoading && <p role="status">저축을 불러오는 중입니다</p>}
+        {showSavings && savingsLoading && <LoadingSpinner label="저축을 불러오는 중입니다"/>}
         {!hasItems && (
           <div className="text-center py-8 text-gray-400">
             {filterType === 'budget' ? '등록된 가계부 내역이 없습니다'

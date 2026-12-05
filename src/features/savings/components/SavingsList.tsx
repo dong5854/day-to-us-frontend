@@ -1,3 +1,4 @@
+import { LoadingSpinner } from '@/shared/components/LoadingSpinner'
 import type { ReactNode } from 'react'
 import { EditableRecordCard } from '@/shared/components/EditableRecordCard'
 import { Plus, PiggyBank, Landmark, Settings2 } from 'lucide-react'
@@ -19,10 +20,26 @@ export function SavingsRecordRow({ record, onClick, onDelete }: { record: Saving
 interface Props { savings: SavingsState; onSelect: (selection: SavingsSelection) => void; pension?: boolean; accountHeader?: ReactNode; recordHeader?: ReactNode; children?: ReactNode }
 export function SavingsList({ savings, onSelect, pension = false, accountHeader, recordHeader, children }: Props) {
   const { data, loading, error } = savings
+  const loadingLabel = (pension ? '연금' : '저축') + '을 불러오는 중입니다'
   return <div className={pension ? 'space-y-4' : 'space-y-5 pb-[calc(6rem+env(safe-area-inset-bottom))]'}>
     {children}
     {error && <div role="alert" className="text-red-600">{error} <button onClick={() => void savings.refetch()} className="underline">다시 시도</button></div>}
-    {loading && <p role="status">{pension ? '연금' : '저축'}을 불러오는 중입니다</p>}
+    {loading && (data ? <LoadingSpinner label={loadingLabel}/> :
+      <div role="status">
+        <span className="sr-only">{loadingLabel}</span>
+        <div aria-hidden="true" className="space-y-4 motion-safe:animate-pulse">
+          <div className="space-y-3 rounded-2xl bg-white p-5">
+            <div className="h-4 w-24 rounded bg-gray-200"/>
+            <div className="h-8 w-40 rounded bg-gray-200"/>
+            <div className="h-3 w-2/3 rounded bg-gray-100"/>
+          </div>
+          <div className="space-y-4 rounded-2xl bg-white p-5">
+            <div className="h-4 w-1/3 rounded bg-gray-200"/>
+            <div className="h-3 w-3/4 rounded bg-gray-100"/>
+            <div className="h-2 rounded-full bg-gray-100"/>
+          </div>
+        </div>
+      </div>)}
     {data && <>
       {!pension && <section className="rounded-2xl border border-amber-100 bg-white p-4 shadow-sm" aria-label="월별 저축 요약">
         <div className="flex justify-between items-center gap-2"><span className="text-sm text-gray-600">기록 기준 저축액</span><strong className="text-xl text-amber-700 break-all">{formatCurrency(data.balance)}</strong></div>

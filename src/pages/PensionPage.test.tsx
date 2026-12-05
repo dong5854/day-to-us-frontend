@@ -45,3 +45,10 @@ it('첫 계좌 등록 전에는 월 탐색과 공제 카드를 숨긴다', () =>
   expect(screen.queryByText('계산·공제 안내')).toBeNull()
   expect(screen.queryByLabelText('다음 달')).toBeNull()
 })
+
+it('연금 첫 로딩에는 안내를 스크린 리더에 남기고 계좌 등록을 표시하지 않는다', () => {
+  monthly.mockReturnValue({ loading: true, members: [], data: null })
+  render(<MemoryRouter><PensionPage spaceId="space"/></MemoryRouter>)
+  expect(screen.getByText('연금을 불러오는 중입니다').classList.contains('sr-only')).toBe(true)
+  expect(screen.queryByText('계좌 연결하기')).toBeNull()
+})

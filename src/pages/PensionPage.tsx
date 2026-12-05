@@ -1,3 +1,4 @@
+import { LoadingSpinner } from '@/shared/components/LoadingSpinner'
 import { formatCurrency } from '@/shared/utils/format'
 import { PensionConnections } from '@/features/savings/components/PensionConnections'
 import { CalendarCategoryTabs, type CalendarFilter } from './calendar/CalendarCategoryTabs'
@@ -75,7 +76,7 @@ export function PensionPage({ spaceId, onOpenCategory, currentDate, onDateChange
       <strong className="mt-1 block text-3xl tracking-tight">{formatCurrency(savings.data.balance)}</strong>
       <p className="mt-2 text-xs text-gray-500">{savings.data.balanceDate}까지 등록한 기록 기준 · 실제 평가액과 다를 수 있어요</p>
     </section>
-    {(annual.loading || annual.refreshing) && <p role="status" className="text-sm">연간 납입 내역을 확인하고 있어요.</p>}
+    {(annual.loading || annual.refreshing) && <LoadingSpinner label="연간 납입 내역을 확인하고 있어요."/>}
     {annual.error && <p role="alert" className="text-red-700">{annual.error} <button className="underline" onClick={() => void savings.refetch()}>다시 시도</button></p>}
     {!annual.loading && !annual.error && year === PENSION_YEAR && <PensionTaxCard ownerControl={ownerControl} key={`${spaceId}:${selectedOwner}:${year}`} annual={accounts.length ? totals : undefined}/>}
     {year !== PENSION_YEAR && <p className="text-sm text-gray-600">{year}년 납입 기록입니다. 절세 계산은 세법을 확인한 {PENSION_YEAR}년에 제공됩니다.</p>}
