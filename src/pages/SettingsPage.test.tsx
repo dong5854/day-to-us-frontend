@@ -59,3 +59,30 @@ it('공간 상세에서만 초대 코드를 표시하고 목록으로 돌아와 
   expect(change).toHaveBeenCalledWith('list')
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it('앱 스와이프 전환은 이전 화면이 복원되면 종료된다', async () => {
+  const original = Object.getOwnPropertyDescriptor(document, 'startViewTransition')
+  const transition = vi.fn((update: () => Promise<void>) => ({ finished: update() }))
+  Object.defineProperty(document, 'startViewTransition', { configurable: true, value: transition })
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  try {
+    render(<MemoryRouter initialEntries={['/settings']}><Layout space={null} hasSpace>
+      <Routes>
+        <Route path="/settings" element={<SettingsPage space={null} members={[]} defaultView="calendar" onDefaultViewChange={vi.fn()}/>}/>
+        <Route path="/" element={<p>홈 목록</p>}/>
+      </Routes>
+    </Layout></MemoryRouter>)
+    const main = screen.getByRole('main')
+    fireEvent.touchStart(main, { touches: [{ clientX: 60, clientY: 100 }] })
+    fireEvent.touchEnd(main, { changedTouches: [{ clientX: 180, clientY: 100 }] })
+    await screen.findByText('홈 목록')
+    expect(transition).toHaveBeenCalledTimes(1)
+    await transition.mock.results[0].value.finished
+    expect(document.documentElement.classList.contains('settings-exit')).toBe(false)
+    expect(main.className).not.toContain('animate-stack')
+  } finally {
+    vi.unstubAllGlobals()
+    if (original) Object.defineProperty(document, 'startViewTransition', original)
+    else Reflect.deleteProperty(document, 'startViewTransition')
+  }
+})

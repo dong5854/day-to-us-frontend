@@ -33,7 +33,6 @@ body {
   /* Custom Animations */
   --animate-fade-in: fade-in 0.2s ease-in-out;
   --animate-stack-in: stack-in 220ms ease-out;
-  --animate-stack-back: stack-back 200ms ease-out;
   --animate-slide-up: slide-up 0.2s ease-in-out;
   --animate-floating: floating 3s ease-in-out infinite;
 }
@@ -43,9 +42,20 @@ body {
   to { transform: translateX(0); }
 }
 
-@keyframes stack-back {
-  from { transform: translateX(-24%); opacity: 0.5; }
-  to { transform: translateX(0); opacity: 1; }
+/* Keep the destination stationary while the previous settings screen leaves. */
+.settings-exit::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.settings-exit::view-transition-old(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: settings-exit 200ms ease-out both;
+}
+
+@keyframes settings-exit {
+  to { transform: translateX(100%); }
 }
 
 @keyframes fade-in {

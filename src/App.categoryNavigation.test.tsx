@@ -56,6 +56,7 @@ it('화면을 오간 뒤 이름을 수정하면 달력 내역과 카테고리 �
   fireEvent.touchStart(screen.getByRole('main'), { touches: [{ clientX: 30, clientY: 100 }] })
   fireEvent.touchEnd(screen.getByRole('main'), { changedTouches: [{ clientX: 160, clientY: 105 }] })
   await waitFor(() => expect(window.location.pathname).toBe('/'))
+  expect(screen.getByRole('main').className).not.toContain('animate-stack')
   fireEvent.click(screen.getByRole('combobox', { name: '보기 방식' }))
   fireEvent.click(screen.getByRole('option', { name: '목록' }))
   expect(screen.getByText('외식비')).toBeDefined()

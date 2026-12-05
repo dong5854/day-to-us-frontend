@@ -22,9 +22,30 @@ export const Layout: FC<Props> = ({ children, space, hasSpace }) => {
   const start = useRef<{ x: number; y: number } | null>(null)
   const isSettingsPage = location.pathname === '/settings' || location.pathname.startsWith('/settings/')
   const settingsDetail = isSettingsPage && !!location.pathname.split('/')[2]
+  const finishNavigation = useRef<(() => void) | null>(null)
   const back = () => {
     if (location.state?.settingsOrigin) navigate(-1)
     else navigate(settingsDetail ? '/settings' : '/', { replace: true })
+  }
+
+  const swipeBack = () => {
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      back()
+      return
+    }
+    // History traversal is asynchronous. Capture the destination after React restores its scroll.
+    const root = document.documentElement
+    root.classList.add('settings-exit')
+    const transition = document.startViewTransition(() => new Promise<void>(resolve => {
+      // Release the snapshot even if history traversal is interrupted.
+      const timeout = window.setTimeout(resolve, 500)
+      finishNavigation.current = () => {
+        window.clearTimeout(timeout)
+        resolve()
+      }
+      back()
+    }))
+    void transition.finished.finally(() => root.classList.remove('settings-exit'))
   }
 
   useLayoutEffect(() => {
@@ -35,10 +56,13 @@ export const Layout: FC<Props> = ({ children, space, hasSpace }) => {
     start.current = null
     if (previous === location.pathname) return
     main.scrollTop = scrollPositions.current.get(location.pathname) ?? 0
-    if (!isSettingsPage && !previous.startsWith('/settings')) return
+    finishNavigation.current?.()
+    finishNavigation.current = null
+    if (!isSettingsPage) return
     const depth = (path: string) => path.startsWith('/settings') ? path.split('/').filter(Boolean).length : 0
     const entering = navigation === 'PUSH' || (navigation === 'POP' && depth(location.pathname) > depth(previous))
-    const slide = entering ? 'motion-safe:animate-stack-in' : 'motion-safe:animate-stack-back'
+    if (!entering) return
+    const slide = 'motion-safe:animate-stack-in'
     // Restart the animation on consecutive pushes or pops without remounting the page.
     void main.offsetWidth
     main.classList.add(slide)
@@ -70,7 +94,10 @@ export const Layout: FC<Props> = ({ children, space, hasSpace }) => {
         if (!origin || event.defaultPrevented || document.querySelector('dialog[open]')) return
         const touch = event.changedTouches[0]
         const dx = touch.clientX - origin.x
-        if (dx >= 72 && dx > 2 * Math.abs(touch.clientY - origin.y)) back()
+        if (dx < 72 || dx <= 2 * Math.abs(touch.clientY - origin.y)) return
+        // Native edge gestures already provide their own transition.
+        if (origin.x < 24) back()
+        else swipeBack()
       }}
     >
       <header 
