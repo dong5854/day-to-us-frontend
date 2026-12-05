@@ -6,7 +6,7 @@ import type {
   GoogleCalendarListEntry,
 } from '../types/syncSetting.types'
 
-export const useSyncSetting = () => {
+export const useSyncSetting = (includeCalendars = true) => {
   const [syncSetting, setSyncSetting] = useState<SyncSettingResponse | null>(null)
   const [calendars, setCalendars] = useState<GoogleCalendarListEntry[]>([])
   const [loading, setLoading] = useState(false)
@@ -67,8 +67,8 @@ export const useSyncSetting = () => {
 
   useEffect(() => {
     fetchSyncSetting()
-    fetchGoogleCalendars()
-  }, [fetchSyncSetting, fetchGoogleCalendars])
+    if (includeCalendars) fetchGoogleCalendars()
+  }, [fetchSyncSetting, fetchGoogleCalendars, includeCalendars])
 
   return {
     syncSetting,

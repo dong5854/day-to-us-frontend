@@ -25,7 +25,8 @@ export const Layout: FC<Props> = ({ children, space, hasSpace }) => {
     return () => { positions.set(location.pathname, main.scrollTop) }
   }, [location.pathname])
 
-  const isSettingsPage = location.pathname === '/settings'
+  const settingsDetail = location.pathname.startsWith('/settings/') && location.pathname !== '/settings/'
+  const isSettingsPage = location.pathname === '/settings' || location.pathname.startsWith('/settings/')
   const isDetailPage = location.pathname === '/categories'
 
   return (
@@ -39,7 +40,8 @@ export const Layout: FC<Props> = ({ children, space, hasSpace }) => {
             <div className="flex items-center gap-3">
               {isSettingsPage && hasSpace && (
                 <button
-                  onClick={() => navigate('/')}
+                  aria-label={settingsDetail ? '설정 목록으로' : '홈으로'}
+                  onClick={() => settingsDetail && location.state?.fromSettings ? navigate(-1) : navigate(settingsDetail ? '/settings' : '/', { replace: true })}
                   className="mr-1 p-2 rounded-full hover:bg-white/20 transition-colors"
                 >
                   <ArrowLeft className="w-6 h-6" />

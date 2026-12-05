@@ -152,7 +152,7 @@ function AppContent() {
         <Route path="/pensions" element={<ErrorBoundary><PensionPage spaceId={space!.id} currentDate={currentDate} onDateChange={setCurrentDate} activeView={calendarView} onViewChange={setCalendarView} onOpenCategory={filter => { setCalendarFilter(filter); navigate('/') }}/></ErrorBoundary>}/>
         <Route path="/categories" element={<ErrorBoundary><CategoryBudgetPage spaceId={space!.id}/></ErrorBoundary>}/>
         <Route
-          path="/settings"
+          path="/settings/:section?"
           element={
             <ErrorBoundary>
               <SettingsPage space={space} members={members} onOpenCategories={openCategories}
