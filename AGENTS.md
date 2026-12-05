@@ -9,6 +9,12 @@ This file defines the rules, guidelines, and project context that Antigravity ag
 * For bottom navigation, modals, and any UI elements positioned at the bottom of the screen, you MUST apply `safe-area-inset-bottom` (e.g., `env(safe-area-inset-bottom)`) for padding to prevent overlapping with the iOS Home Indicator.
 * When creating any overlay components (e.g., Modals, Bottom Sheets, Fullscreen Menus), you MUST apply `document.body.style.overflow = 'hidden'` to prevent scroll chaining (where the background page scrolls along with the overlay).
 
+### Mobile navigation stack
+* Push list and detail screens onto browser history. Preserve the originating screen, selection and scroll position when returning.
+* On mobile, use horizontal slide transitions and a right swipe to pop one screen. Omit the persistent header back arrow. Keep browser Back, keyboard and assistive navigation available.
+* Respect reduced motion. Ignore vertical scrolling, canceled or multi-touch gestures, form controls and open overlays. Avoid handling the same gesture twice alongside native navigation.
+* For direct links without an in-app parent, return to the logical parent with replace.
+
 ### 2. Prevent Duplicate Submission on IME (Korean Input)
 * In mobile virtual keyboards, pressing 'Enter' after typing Korean can trigger duplicate form submissions due to the IME composition process.
 * When handling keyboard events, you MUST place `if (e.nativeEvent.isComposing) return;` at the very top of the handler to prevent bugs related to composing keystrokes.

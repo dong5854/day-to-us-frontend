@@ -32,8 +32,20 @@ body {
   
   /* Custom Animations */
   --animate-fade-in: fade-in 0.2s ease-in-out;
+  --animate-stack-in: stack-in 220ms ease-out;
+  --animate-stack-back: stack-back 200ms ease-out;
   --animate-slide-up: slide-up 0.2s ease-in-out;
   --animate-floating: floating 3s ease-in-out infinite;
+}
+
+@keyframes stack-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes stack-back {
+  from { transform: translateX(-24%); opacity: 0.5; }
+  to { transform: translateX(0); opacity: 1; }
 }
 
 @keyframes fade-in {

@@ -1,6 +1,6 @@
 import { PersonalTokenCard } from "@/features/apiToken/components/PersonalTokenCard"
 import { useState, type FC, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { DialogLayer } from '@/shared/components/DialogLayer'
 import { useSyncSetting } from '@/features/syncSetting/hooks/useSyncSetting'
 import { Users, Tags, ChevronRight, PanelsTopLeft, Bell, CalendarDays, KeyRound, LogOut, X, type LucideIcon } from 'lucide-react'
@@ -48,7 +48,8 @@ export const SettingsPage: FC<Props> = ({ space, members, onOpenCategories, defa
 
   const { section } = useParams()
   const navigate = useNavigate()
-  const open = (page: string) => navigate('/settings/' + page, { state: { fromSettings: true } })
+  const location = useLocation()
+  const open = (page: string) => navigate('/settings/' + page, { state: { settingsOrigin: location.state?.settingsOrigin ?? '/settings' } })
   const [editingView, setEditingView] = useState(false)
 
   const handleLogout = () => {
@@ -67,7 +68,7 @@ export const SettingsPage: FC<Props> = ({ space, members, onOpenCategories, defa
   }
 
   return (
-    <div className="animate-[fade-in_0.3s_ease-out] space-y-6 max-w-2xl mx-auto">
+    <div className="space-y-6 max-w-2xl mx-auto">
       {section === 'space' && space ? <>
         <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
           <h3 className="text-lg font-bold text-gray-900 mb-4">공간 정보</h3>

@@ -22,7 +22,7 @@ import { useToast } from './shared/hooks/useToast'
 function AppContent() {
   const navigate = useNavigate()
   const location = useLocation()
-  const openCategories = () => navigate(`/categories?month=${categoryMonth(currentDate)}`, { state: { categoryOrigin: location.pathname } })
+  const openCategories = () => navigate(`/categories?month=${categoryMonth(currentDate)}`, { state: { categoryOrigin: location.pathname, settingsOrigin: location.state?.settingsOrigin } })
 
   const { view: calendarView, setView: setCalendarView, defaultView, saveDefaultView } = useCalendarView()
   const [calendarFilter, setCalendarFilter] = useState<CalendarFilter>('all')
@@ -147,9 +147,13 @@ function AppContent() {
           <CalendarPage spaceId={space!.id} currentDate={currentDate} onDateChange={setCurrentDate} onOpenCategories={openCategories} onOpenPensions={() => navigate('/pensions')} activeView={calendarView} onViewChange={setCalendarView} activeFilter={calendarFilter} onFilterChange={setCalendarFilter} />
         </ErrorBoundary>
       </div>
+      {(location.pathname === '/pensions' || location.state?.settingsOrigin === '/pensions') &&
+        <div hidden={location.pathname !== '/pensions'}>
+          <ErrorBoundary><PensionPage spaceId={space!.id} currentDate={currentDate} onDateChange={setCurrentDate} activeView={calendarView} onViewChange={setCalendarView} onOpenCategory={filter => { setCalendarFilter(filter); navigate('/') }}/></ErrorBoundary>
+        </div>}
       <Routes>
         <Route path="/" element={null}/>
-        <Route path="/pensions" element={<ErrorBoundary><PensionPage spaceId={space!.id} currentDate={currentDate} onDateChange={setCurrentDate} activeView={calendarView} onViewChange={setCalendarView} onOpenCategory={filter => { setCalendarFilter(filter); navigate('/') }}/></ErrorBoundary>}/>
+        <Route path="/pensions" element={null}/>
         <Route path="/categories" element={<ErrorBoundary><CategoryBudgetPage spaceId={space!.id}/></ErrorBoundary>}/>
         <Route
           path="/settings/:section?"

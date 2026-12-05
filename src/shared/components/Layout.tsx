@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type FC, type ReactNode } from 'react'
 import { Settings, ArrowLeft } from 'lucide-react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import type { SharedSpaceResponse } from '@/features/space/types/space.types'
 import { LayoutSlotsContext } from './LayoutSlotsContext'
 
@@ -16,21 +16,63 @@ export const Layout: FC<Props> = ({ children, space, hasSpace }) => {
   
   const mainRef = useRef<HTMLElement>(null)
   const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null)
+  const navigation = useNavigationType()
   const scrollPositions = useRef(new Map<string, number>())
+  const previousPath = useRef(location.pathname)
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const isSettingsPage = location.pathname === '/settings' || location.pathname.startsWith('/settings/')
+  const settingsDetail = isSettingsPage && !!location.pathname.split('/')[2]
+  const back = () => {
+    if (location.state?.settingsOrigin) navigate(-1)
+    else navigate(settingsDetail ? '/settings' : '/', { replace: true })
+  }
+
   useLayoutEffect(() => {
     const main = mainRef.current
     if (!main) return
-    const positions = scrollPositions.current
-    main.scrollTop = positions.get(location.pathname) ?? 0
-    return () => { positions.set(location.pathname, main.scrollTop) }
-  }, [location.pathname])
+    const previous = previousPath.current
+    previousPath.current = location.pathname
+    start.current = null
+    if (previous === location.pathname) return
+    main.scrollTop = scrollPositions.current.get(location.pathname) ?? 0
+    if (!isSettingsPage && !previous.startsWith('/settings')) return
+    const depth = (path: string) => path.startsWith('/settings') ? path.split('/').filter(Boolean).length : 0
+    const entering = navigation === 'PUSH' || (navigation === 'POP' && depth(location.pathname) > depth(previous))
+    const slide = entering ? 'motion-safe:animate-stack-in' : 'motion-safe:animate-stack-back'
+    // Restart the animation on consecutive pushes or pops without remounting the page.
+    void main.offsetWidth
+    main.classList.add(slide)
+    return () => main.classList.remove(slide)
+  }, [location.pathname, navigation, isSettingsPage])
 
-  const settingsDetail = location.pathname.startsWith('/settings/') && location.pathname !== '/settings/'
-  const isSettingsPage = location.pathname === '/settings' || location.pathname.startsWith('/settings/')
   const isDetailPage = location.pathname === '/categories'
 
   return (
-    <div className="h-dvh flex flex-col bg-gray-50 overflow-hidden">
+    <div className="h-dvh flex flex-col bg-gray-50 overflow-hidden"
+      onTouchStart={event => {
+        start.current = null
+        if (!isSettingsPage || event.touches.length !== 1 || document.querySelector('dialog[open]')) return
+        if ((event.target as Element).closest('input, textarea, select, [contenteditable], [role="slider"]')) return
+        const touch = event.touches[0]
+        start.current = { x: touch.clientX, y: touch.clientY }
+      }}
+      onTouchMove={event => {
+        const origin = start.current
+        if (!origin) return
+        const touch = event.touches[0]
+        const dy = Math.abs(touch.clientY - origin.y)
+        if (event.touches.length !== 1 || (dy > 12 && dy > Math.abs(touch.clientX - origin.x))) start.current = null
+      }}
+      onTouchCancel={() => { start.current = null }}
+      onTouchEnd={event => {
+        const origin = start.current
+        start.current = null
+        if (!origin || event.defaultPrevented || document.querySelector('dialog[open]')) return
+        const touch = event.changedTouches[0]
+        const dx = touch.clientX - origin.x
+        if (dx >= 72 && dx > 2 * Math.abs(touch.clientY - origin.y)) back()
+      }}
+    >
       <header 
         className={`bg-[#4F46E5] text-white shadow-md sticky top-0 z-50 shrink-0 ${isDetailPage ? 'py-2' : 'py-6'}`}
         style={{ paddingTop: `max(${isDetailPage ? '0.5rem' : '1.5rem'}, env(safe-area-inset-top))` }}
@@ -40,9 +82,9 @@ export const Layout: FC<Props> = ({ children, space, hasSpace }) => {
             <div className="flex items-center gap-3">
               {isSettingsPage && hasSpace && (
                 <button
-                  aria-label={settingsDetail ? '설정 목록으로' : '홈으로'}
-                  onClick={() => settingsDetail && location.state?.fromSettings ? navigate(-1) : navigate(settingsDetail ? '/settings' : '/', { replace: true })}
-                  className="mr-1 p-2 rounded-full hover:bg-white/20 transition-colors"
+                  aria-label="이전 화면으로 돌아가기"
+                  onClick={back}
+                  className="sr-only focus:not-sr-only md:not-sr-only md:p-2 rounded-full hover:bg-white/20 transition-colors"
                 >
                   <ArrowLeft className="w-6 h-6" />
                 </button>
@@ -57,7 +99,7 @@ export const Layout: FC<Props> = ({ children, space, hasSpace }) => {
             {/* Settings Button */}
             {!isSettingsPage && hasSpace && (
               <button
-                onClick={() => navigate('/settings')}
+                onClick={() => navigate('/settings', { state: { settingsOrigin: location.pathname } })}
                 className="p-2 hover:bg-white/20 rounded-full transition-colors"
                 title="설정"
               >
@@ -69,6 +111,7 @@ export const Layout: FC<Props> = ({ children, space, hasSpace }) => {
       </header>
 
       <main ref={mainRef}
+        onScroll={event => scrollPositions.current.set(location.pathname, event.currentTarget.scrollTop)}
         className="flex-1 overflow-y-auto container mx-auto px-2 md:px-4 py-2 md:py-8"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       ><LayoutSlotsContext.Provider value={{ headerTarget, contentRef: mainRef }}>{children}</LayoutSlotsContext.Provider></main>
