@@ -22,7 +22,10 @@ export function PensionConnections({ spaceId, savings, onAddAccount }: { spaceId
   return <>
     {savings.data?.plans.length ? <div className="flex items-center justify-between">
       <h3 className="font-bold">연금 계좌</h3>
-      <button type="button" onClick={() => setChoosing(true)} className="flex min-h-11 items-center gap-1 text-sm font-semibold text-indigo-700"><Plus size={18}/>계좌 추가</button>
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={() => setChoosing(true)} className="min-h-11 text-sm text-indigo-700">계좌 연결</button>
+        <button type="button" onClick={onAddAccount} className="flex min-h-11 items-center gap-1 text-sm font-semibold text-indigo-700"><Plus size={18}/>계좌 추가</button>
+      </div>
     </div> : <section className="mx-auto max-w-sm px-5 py-14 text-center">
       <Landmark className="mx-auto rounded-2xl bg-indigo-50 p-4 text-indigo-600" size={64}/>
       <h2 className="mt-6 text-xl font-bold">첫 연금 계좌를 추가해 보세요</h2>

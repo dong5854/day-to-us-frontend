@@ -41,13 +41,14 @@ export function PensionTaxCard({ annual, ownerControl }: Props) {
         <StatusIcon size={20} className="shrink-0 mt-0.5"/>
         <p className="font-semibold">{complete ? '올해 일반 공제 한도를 채웠어요' : deadline.expired ? `일반 공제 한도 중 ${formatCurrency(summary.remaining)} 미사용` : onTrack ? '예정대로 납입하면 일반 공제 한도에 도달해요' : `일반 공제 한도까지 ${formatCurrency(summary.remaining)} 남았어요`}</p>
       </div>
+      {annual && <p className="text-xs text-gray-600">본인 납입 확인을 마친 기록 기준입니다.</p>}
       <p className="text-sm">공제 대상 납입액 <strong>{formatCurrency(summary.eligible)} / 900만 원</strong></p>
       <progress className="w-full h-2 accent-indigo-600" value={summary.eligible} max={9_000_000} aria-label="일반 연금 세액공제 납입 한도 진행률"/>
       {rate !== 'unknown' && <p className="text-sm">현재 납입 기준 예상 공제액 최대 <strong>{formatCurrency(summary.credit)}</strong>{!deadline.expired && !complete && <> · 한도까지 추가 납입 시 최대 {formatCurrency(summary.extraCredit)} 증가</>}</p>}
 
     </div>}
     {annual && <div className="text-sm space-y-1"><p>확인된 납입 · 연금저축 {formatCurrency(annual.pension)} / IRP·DC {formatCurrency(annual.retirement)}</p>
-      {annual.unconfirmed > 0 && <p className="text-amber-800">확인이 필요한 기록 {annual.unconfirmed}건 · 해당 월 내역에서 실제 납입을 확인해 주세요.</p>}
+      {annual.unconfirmed > 0 && <p className="text-amber-800">확인이 필요한 기록 {annual.unconfirmed}건은 공제 계산에서 제외되어 있어요. 해당 월의 납입 기록을 열어 ‘실제 본인 추가납입’ 확인에 체크하고 저장해 주세요.</p>}
       {annual.review && <p role="status" className="text-amber-800">올해 인출 기록이 있어 자동 공제 계산을 보류합니다. 금융기관에서 공제 대상 납입액을 확인하세요.</p>}
     </div>}
     <details className="group border-t border-gray-100">

@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SavingsForm } from './SavingsForm'
-import { SavingsList } from './SavingsList'
+import { SavingsList, SavingsRecordRow } from './SavingsList'
 import type { SavingsState } from '../hooks/useSavings'
 import type { SavingsPlan, SavingsRecord } from '../types/savings.types'
 const plan: SavingsPlan = { id: 'p1', name: '여행 자금', monthlyAmount: null, firstDate: null, autoPostFrom: null, maturityDate: null, targetAmount: 1000000, payerEmail: 'a@test.com', payerName: '동영', memo: '', archived: false, version: 0, balance: 10000, nextDate: null }
@@ -80,4 +80,15 @@ it('1조 원에서 금액을 더해도 입력값과 표시 금액이 상한을 �
   expect(input.value).toBe('1000000000000')
   expect(screen.getByText('1조원')).toBeDefined()
   expect(savings.saveRecord).not.toHaveBeenCalled()
+})
+
+it('미확인 연금 납입에는 공제 제외 표시를 하고 확인 후 제거한다', () => {
+  const entry = { ...record, kind: 'IRP' as const, confirmed: false }
+  const edit = vi.fn()
+  const { rerender } = render(<SavingsRecordRow record={entry} onClick={edit}/>)
+  fireEvent.click(screen.getByRole('button', { name: /본인 납입 미확인/ }))
+  expect(edit).toHaveBeenCalledTimes(1)
+  rerender(<SavingsRecordRow record={{ ...entry, confirmed: true }} onClick={edit}/>)
+  expect(screen.queryByText(/공제 계산 제외/)).toBeNull()
+  expect(screen.getByText('본인 납입 확인됨')).toBeTruthy()
 })

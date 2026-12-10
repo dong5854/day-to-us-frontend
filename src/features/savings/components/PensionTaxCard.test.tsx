@@ -39,3 +39,10 @@ it('기본 화면은 계산과 안내를 하나의 접힌 메뉴로 묶는다', 
   fireEvent.click(screen.getByText('계산·공제 안내'))
   expect(screen.getByLabelText('연금저축 확인 납입액 (원)')).toBeTruthy()
 })
+
+it('미확인 납입은 계산에서 제외한 이유와 확인 방법을 표시한다', () => {
+  render(<PensionTaxCard annual={{ pension: 0, retirement: 0, unconfirmed: 1, review: false }}/>)
+  expect(screen.getByText(/한도까지.*9,000,000/)).toBeTruthy()
+  expect(screen.getByText('본인 납입 확인을 마친 기록 기준입니다.')).toBeTruthy()
+  expect(screen.getByText(/확인이 필요한 기록 1건은 공제 계산에서 제외/)).toBeTruthy()
+})
